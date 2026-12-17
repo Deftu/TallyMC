@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { BreakdownRow } from '#lib/api.ts';
 	import { count, percent, platformColor, platformName } from '#lib/format.ts';
 
@@ -9,9 +10,15 @@
 		/** Rows under this share get a "Small" tag. */
 		lowShare?: number;
 		limit?: number;
+		/** Downloads that reported no value, shown below the list instead of as a share. */
+		unknown?: number;
+		/** Finishes "N downloads (x% of all) …", e.g. "had no loader". */
+		unknownText?: string;
+		/** Extra line under a row. */
+		detail?: Snippet<[BreakdownRow]>;
 	}
 
-	let { rows, total, label, lowShare, limit = 12 }: Props = $props();
+	let { rows, total, label, lowShare, limit = 12, unknown = 0, unknownText = 'reported nothing here', detail }: Props = $props();
 
 	let expanded = $state(false);
 	const shown = $derived(expanded ? rows : rows.slice(0, limit));
@@ -44,9 +51,15 @@
 			</span>
 			<span class="tl-share-value dfg-tabular">{percent(share)}</span>
 			<span class="tl-share-count dfg-tabular dfg-text-muted">{count(Math.round(r.downloads))}</span>
+			{#if detail}<span class="tl-share-detail dfg-body-sm dfg-text-muted">{@render detail(r)}</span>{/if}
 		</li>
 	{/each}
 </ul>
+{#if unknown > 0}
+	<p class="dfg-body-sm dfg-text-muted tl-share-note">
+		{count(Math.round(unknown))} downloads ({percent(unknown / (total + unknown))} of all) {unknownText}.{#if rows.length > 0}{' '}The shares above leave them out.{/if}
+	</p>
+{/if}
 {#if rows.length > limit}
 	<button type="button" class="dfg-button dfg-button-ghost dfg-button-sm tl-share-more" onclick={() => (expanded = !expanded)}>
 		{expanded ? 'Show fewer' : `Show all ${rows.length}`}

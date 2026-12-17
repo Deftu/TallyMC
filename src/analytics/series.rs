@@ -183,24 +183,39 @@ pub struct BreakdownRow {
     pub previous: f64,
     pub modrinth: f64,
     pub curseforge: f64,
+    /// For dependents: which of your projects this one pulled in, most downloads first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<Target>,
+    #[serde(skip)]
+    by_group: HashMap<String, f64>,
+}
+
+#[derive(Serialize)]
+pub struct Target {
+    pub key: String,
+    pub name: String,
+    pub downloads: f64,
 }
 
 #[derive(Serialize)]
 pub struct Breakdown {
+    /// Only downloads that reported a value, so shares aren't swamped by the ones that didn't.
     pub rows: Vec<BreakdownRow>,
     pub total: f64,
+    /// Downloads in the range that reported no value.
+    pub unknown: f64,
     pub platforms: Vec<String>,
 }
 
 pub async fn breakdown(pool: &PgPool, w: &Window, p: &BreakdownParams) -> Result<Breakdown> {
     let (start, end) = w.bounds();
     let (pstart, _) = w.previous();
-    let rows: Vec<(String, String, bool, f64)> = sqlx::query_as(
-        "SELECT m.dim_value, p.platform, m.day >= $2 AS current, SUM(m.value)::float8
+    let rows: Vec<(String, String, String, bool, f64)> = sqlx::query_as(
+        "SELECT m.dim_value, p.platform, p.group_key, m.day >= $2 AS current, SUM(m.value)::float8
          FROM daily_metric m JOIN project p ON p.id = m.project_id
          WHERE m.metric = 'downloads' AND m.dimension = $1 AND m.day BETWEEN $3 AND $4
            AND ($5::text IS NULL OR p.group_key = $5)
-         GROUP BY 1, 2, 3",
+         GROUP BY 1, 2, 3, 4",
     )
     .bind(p.dimension.as_str())
     .bind(start)
@@ -212,7 +227,19 @@ pub async fn breakdown(pool: &PgPool, w: &Window, p: &BreakdownParams) -> Result
 
     let mut map: BTreeMap<String, BreakdownRow> = BTreeMap::new();
     let mut platforms = BTreeSet::new();
-    for (value, platform, current, amount) in rows {
+    let mut unknown = 0.0;
+    for (value, platform, group, current, amount) in rows {
+        // XX is Modrinth's country code for "unknown or hidden".
+        let missing = value.is_empty()
+            || value.eq_ignore_ascii_case("unknown")
+            || (p.dimension == Dimension::Country && value == "XX");
+        if missing {
+            if current {
+                unknown += amount;
+                platforms.insert(platform);
+            }
+            continue;
+        }
         // CurseForge capitalises loader names and Modrinth doesn't.
         let value = if p.dimension == Dimension::Loader { value.to_lowercase() } else { value };
         let row = map
@@ -223,6 +250,9 @@ pub async fn breakdown(pool: &PgPool, w: &Window, p: &BreakdownParams) -> Result
             continue;
         }
         row.downloads += amount;
+        if p.dimension == Dimension::Dependent {
+            *row.by_group.entry(group).or_default() += amount;
+        }
         if platform == "modrinth" {
             row.modrinth += amount;
         } else {
@@ -233,9 +263,24 @@ pub async fn breakdown(pool: &PgPool, w: &Window, p: &BreakdownParams) -> Result
 
     let mut rows: Vec<_> =
         map.into_values().filter(|r| r.downloads > 0.0 || r.previous > 0.0).collect();
+    if p.dimension == Dimension::Dependent {
+        let names = group_names(pool).await?;
+        for row in &mut rows {
+            row.targets = row
+                .by_group
+                .drain()
+                .map(|(key, downloads)| Target {
+                    name: names.get(&key).cloned().unwrap_or_else(|| key.clone()),
+                    key,
+                    downloads,
+                })
+                .collect();
+            row.targets.sort_by(|a, b| b.downloads.total_cmp(&a.downloads));
+        }
+    }
     rows.sort_by(|a, b| b.downloads.total_cmp(&a.downloads));
     let total = rows.iter().map(|r| r.downloads).sum();
-    Ok(Breakdown { rows, total, platforms: platforms.into_iter().collect() })
+    Ok(Breakdown { rows, total, unknown, platforms: platforms.into_iter().collect() })
 }
 
 #[derive(Serialize)]

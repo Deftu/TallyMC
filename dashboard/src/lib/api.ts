@@ -58,11 +58,16 @@ export interface BreakdownRow {
 	previous: number;
 	modrinth: number;
 	curseforge: number;
+	/** For dependents: which of your projects this one pulled in. */
+	targets?: { key: string; name: string; downloads: number }[];
 }
 
 export interface Breakdown {
 	rows: BreakdownRow[];
+	/** Downloads that reported a value. Shares are out of this. */
 	total: number;
+	/** Downloads that reported no value. */
+	unknown: number;
 	platforms: Platform[];
 }
 

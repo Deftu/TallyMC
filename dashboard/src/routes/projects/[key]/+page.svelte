@@ -22,6 +22,7 @@
 	const revenue = resource(() => api.timeseries(s, 'revenue'));
 	const versions = resource(() => api.breakdown(s, 'game_version'));
 	const loaders = resource(() => api.breakdown(s, 'loader'));
+	const dependents = resource(() => api.breakdown(s, 'dependent'));
 	const releases = resource(() => api.releases({ days: Math.max(scope.days, 90), group: key }));
 
 	const project = $derived(projects.data?.[0]);
@@ -90,12 +91,22 @@
 	</ChartCard>
 
 	<div class="tl-grid-2">
-		<ChartCard title="Minecraft versions" subtitle="Share of downloads, newest version first" loading={versions.loading} empty={versions.data && versionRows.length === 0 ? 'No version data yet.' : null}>
-			<ShareList rows={versionRows} total={versions.data?.total ?? 0} label={(v) => dimensionLabel('game_version', v)} lowShare={0.02} />
+		<ChartCard title="Minecraft versions" subtitle="Share of downloads, newest version first" loading={versions.loading} empty={versions.data && versionRows.length === 0 && versions.data.unknown === 0 ? 'No version data yet.' : null}>
+			<ShareList rows={versionRows} total={versions.data?.total ?? 0} label={(v) => dimensionLabel('game_version', v)} lowShare={0.02} unknown={versions.data?.unknown} unknownText="didn't name a Minecraft version" />
 		</ChartCard>
-		<ChartCard title="Loaders" subtitle="Share of downloads" loading={loaders.loading} empty={loaders.data && loaders.data.rows.length === 0 ? 'No loader data yet.' : null}>
-			<ShareList rows={loaders.data?.rows ?? []} total={loaders.data?.total ?? 0} label={(v) => dimensionLabel('loader', v)} />
-		</ChartCard>
+		<div style="display: grid; gap: var(--dfg-space-3); align-content: start">
+			<ChartCard title="Loaders" subtitle="Share of downloads" loading={loaders.loading} empty={loaders.data && loaders.data.rows.length === 0 && loaders.data.unknown === 0 ? 'No loader data yet.' : null}>
+				<ShareList rows={loaders.data?.rows ?? []} total={loaders.data?.total ?? 0} label={(v) => dimensionLabel('loader', v)} unknown={loaders.data?.unknown} unknownText="didn't name a loader" />
+			</ChartCard>
+			<ChartCard
+				title="Installed as a dependency of"
+				subtitle="Modrinth only. The projects that brought this one along."
+				loading={dependents.loading}
+				empty={dependents.data && dependents.data.rows.length === 0 ? 'Nothing has pulled this project in as a dependency yet.' : null}
+			>
+				<ShareList rows={dependents.data?.rows ?? []} total={dependents.data?.total ?? 0} label={(v) => v} limit={10} />
+			</ChartCard>
+		</div>
 	</div>
 
 	<section class="dfg-card tl-card tl-table-card" class:tl-loading={releases.loading}>

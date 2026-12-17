@@ -122,7 +122,6 @@ export function dimensionLabel(dimension: string, value: string): string {
 	if (dimension === 'source') return sourceNames[value] ?? value.replace(/(^|[-_ ])(\w)/g, (_, s, c) => (s ? ' ' : '') + c.toUpperCase());
 	if (dimension === 'loader') return loaderNames[value.toLowerCase()] ?? value;
 	if (dimension === 'country') {
-		if (value === 'XX') return 'Hidden (small countries)';
 		regions ??= new Intl.DisplayNames(['en'], { type: 'region' });
 		try {
 			return regions.of(value) ?? value;

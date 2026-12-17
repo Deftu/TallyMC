@@ -372,6 +372,19 @@ body {
 	align-self: flex-start;
 }
 
+.tl-share-detail {
+	grid-column: 1 / -1;
+	margin-top: calc(var(--dfg-space-2) * -1);
+}
+
+.tl-share-detail a {
+	color: inherit;
+}
+
+.tl-share-note {
+	margin: var(--dfg-space-2) 0 0;
+}
+
 .tl-spark {
 	flex-shrink: 0;
 }
