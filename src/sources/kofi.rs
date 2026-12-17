@@ -6,6 +6,9 @@ use crate::store::IncomeRow;
 
 pub const SOURCE: &str = "kofi";
 
+/// Ko-fi's "Send test" button always uses this message ID.
+const TEST_MESSAGE_ID: &str = "00000000-1111-2222-3333-444444444444";
+
 /// The JSON Ko-fi posts in the `data` form field of every webhook call.
 #[derive(Deserialize)]
 pub struct Payload {
@@ -27,6 +30,10 @@ pub struct Payload {
 }
 
 impl Payload {
+    pub fn is_test(&self) -> bool {
+        self.message_id == TEST_MESSAGE_ID
+    }
+
     /// The supporter's email and shipping details are never kept, and their name and message only
     /// when they chose to show them publicly.
     pub fn into_row(self) -> Result<IncomeRow> {

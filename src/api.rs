@@ -252,6 +252,12 @@ async fn kofi_hook(State(s): State<AppState>, Form(form): Form<KofiForm>) -> Sta
         warn!("ignoring a Ko-fi webhook with the wrong verification token");
         return StatusCode::UNAUTHORIZED;
     }
+    if payload.is_test() {
+        tracing::info!(
+            "Ko-fi's test webhook arrived and the token matches. Test payments aren't stored"
+        );
+        return StatusCode::OK;
+    }
     if !payload.currency.eq_ignore_ascii_case("USD") {
         warn!(
             "Ko-fi sent a payment in {}. TallyMC only adds up US dollars, so it's stored but left out of totals",
