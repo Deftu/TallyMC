@@ -1,0 +1,2491 @@
+/*
+ * Components are plain classes. Interactive ones also key off the `data-state`, `data-highlighted`, `data-selected`
+ * and `data-disabled` attributes that headless libraries (bits-ui, Radix, Melt) set, so the same classes style both
+ * static markup and library-driven widgets.
+ *
+ * Materials, from DIRECTION.md:
+ * - Surfaces (frame, page, card) are flat, with light along the top and shade at the bottom.
+ * - Controls have material. Neutral ones are "quiet"; accent ones are "lit".
+ * - Wells (fields, tracks, empty checks) sink below their surface.
+ * - Floats (menus, tooltips, toasts, dialogs) use contrast and one short shadow.
+ */
+
+/* Quiet material, shared by neutral controls. */
+
+.dfg-quiet,
+.dfg-button,
+.dfg-stepper-button,
+.dfg-kbd {
+    background: linear-gradient(180deg, var(--dfg-control-quiet-top), var(--dfg-control-quiet));
+    box-shadow: var(--dfg-shadow-quiet);
+}
+
+/* Wells: fields, tracks and empty checks. */
+
+.dfg-well,
+.dfg-input,
+.dfg-select-trigger,
+.dfg-stepper,
+.dfg-segmented,
+.dfg-keybind,
+.dfg-slider-track {
+    background: var(--dfg-background-well);
+    box-shadow: var(--dfg-shadow-sink);
+}
+
+/* Window, sidebar and page */
+
+.dfg-frame {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    overflow: hidden;
+    border-radius: var(--dfg-radius-frame);
+    background: radial-gradient(70% 60% at 0% 0%, var(--dfg-brand-glow), transparent 70%), var(--dfg-background-frame);
+}
+
+/* Over a live scene (the game world, a desktop), the frame darkens and softly blurs what's behind it. */
+.dfg-frame-smoked {
+    background:
+        linear-gradient(180deg, #ffffff0a, transparent 35%, #0000002e),
+        var(--dfg-background-frame-smoke);
+    backdrop-filter: blur(8px) brightness(0.72) saturate(115%);
+}
+
+.dfg-sidebar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 176px;
+    padding: var(--dfg-space-3) 0 var(--dfg-space-3) var(--dfg-space-2-5);
+}
+
+.dfg-nav-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-2-5);
+    height: var(--dfg-size-row-nav);
+    padding: 0 var(--dfg-space-3);
+    border: none;
+    border-radius: var(--dfg-radius-control) 0 0 var(--dfg-radius-control);
+    background: none;
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-label-base);
+    font-weight: var(--dfg-font-weight-medium);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        color var(--dfg-duration-fast) var(--dfg-easing-standard),
+        background-color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-nav-item:hover {
+    background: var(--dfg-state-hover);
+    color: var(--dfg-text-secondary);
+}
+
+/*
+ * Joined selection: the selected row is cut from the same sheet as the page, with curved inner corners.
+ * Use it directly on the selected item, or on a separate `.dfg-nav-tab` that a script moves between items
+ * (see the README for the stretch motion).
+ */
+.dfg-nav-item[aria-current="page"],
+.dfg-nav-item[data-state="active"],
+.dfg-nav-tab {
+    background: var(--dfg-background-page);
+    color: var(--dfg-text-primary);
+    box-shadow: var(--dfg-shadow-tab);
+}
+
+.dfg-nav-item[aria-current="page"]::before,
+.dfg-nav-item[aria-current="page"]::after,
+.dfg-nav-item[data-state="active"]::before,
+.dfg-nav-item[data-state="active"]::after,
+.dfg-nav-tab::before,
+.dfg-nav-tab::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: var(--dfg-radius-control);
+    height: var(--dfg-radius-control);
+    background: var(--dfg-background-page);
+}
+
+.dfg-nav-item[aria-current="page"]::before,
+.dfg-nav-item[data-state="active"]::before,
+.dfg-nav-tab::before {
+    top: calc(-1 * var(--dfg-radius-control));
+    mask: radial-gradient(circle at 0 0, transparent var(--dfg-radius-control), #000 calc(var(--dfg-radius-control) + 0.5px));
+}
+
+.dfg-nav-item[aria-current="page"]::after,
+.dfg-nav-item[data-state="active"]::after,
+.dfg-nav-tab::after {
+    bottom: calc(-1 * var(--dfg-radius-control));
+    mask: radial-gradient(circle at 0 100%, transparent var(--dfg-radius-control), #000 calc(var(--dfg-radius-control) + 0.5px));
+}
+
+/*
+ * A moving tab sits behind the items. `defign/motion` sets `--dfg-tab-top` and `--dfg-tab-bottom` (px from the
+ * sidebar's top) and staggers the two edges so the tab stretches toward the new row. It reaches 3px into the page
+ * so the seam between them is covered.
+ */
+.dfg-nav-tab {
+    position: absolute;
+    left: var(--dfg-space-2-5);
+    right: -3px;
+    top: var(--dfg-tab-top, 0px);
+    bottom: calc(100% - var(--dfg-tab-bottom, 34px));
+    border-radius: var(--dfg-radius-control) 0 0 var(--dfg-radius-control);
+    pointer-events: none;
+    transition:
+        top var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-tab-top-delay, 0ms),
+        bottom var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-tab-bottom-delay, 0ms);
+}
+
+.dfg-nav-tab::before,
+.dfg-nav-tab::after {
+    right: 0;
+    width: calc(var(--dfg-radius-control) + 3px);
+}
+
+.dfg-sidebar:has(.dfg-nav-tab) .dfg-nav-item[aria-current="page"],
+.dfg-sidebar:has(.dfg-nav-tab) .dfg-nav-item[data-state="active"] {
+    background: none;
+    box-shadow: none;
+}
+
+.dfg-sidebar:has(.dfg-nav-tab) .dfg-nav-item[aria-current="page"]::before,
+.dfg-sidebar:has(.dfg-nav-tab) .dfg-nav-item[aria-current="page"]::after,
+.dfg-sidebar:has(.dfg-nav-tab) .dfg-nav-item[data-state="active"]::before,
+.dfg-sidebar:has(.dfg-nav-tab) .dfg-nav-item[data-state="active"]::after {
+    content: none;
+}
+
+.dfg-page {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dfg-space-3);
+    margin: 6px 6px 6px 0;
+    padding: var(--dfg-space-5);
+    border-radius: var(--dfg-radius-page);
+    background: linear-gradient(180deg, var(--dfg-background-page-top), var(--dfg-background-page) 48px);
+    box-shadow: var(--dfg-shadow-page);
+}
+
+/* Card and rows */
+
+.dfg-card {
+    border-radius: var(--dfg-radius-card);
+    background: linear-gradient(180deg, var(--dfg-background-surface-top), var(--dfg-background-surface) 48px);
+    box-shadow: var(--dfg-shadow-lift);
+}
+
+.dfg-card-body {
+    padding: var(--dfg-space-4);
+}
+
+.dfg-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.dfg-row {
+    --_pad: var(--dfg-space-4);
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dfg-space-4);
+    min-height: var(--dfg-size-row-roomy);
+    padding: var(--dfg-space-2) var(--_pad);
+    border-radius: var(--dfg-radius-control);
+    transition:
+        background-color var(--dfg-duration-fast) var(--dfg-easing-standard),
+        box-shadow var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+/* In-game screens and other tight spaces use Default density. */
+.dfg-density-default .dfg-row,
+.dfg-row-default {
+    min-height: var(--dfg-size-row-default);
+}
+
+/* Dividers fade out at both ends. */
+.dfg-row + .dfg-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--_pad);
+    right: var(--_pad);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--dfg-border-subtle) 15%, var(--dfg-border-subtle) 85%, transparent);
+}
+
+a.dfg-row,
+button.dfg-row,
+.dfg-row[role="button"],
+.dfg-row[role="option"] {
+    width: 100%;
+    border: none;
+    background: none;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.dfg-row:hover,
+button.dfg-row:hover,
+.dfg-row[role="button"]:hover,
+.dfg-row[role="option"]:hover {
+    background: var(--dfg-state-hover);
+}
+
+a.dfg-row:active,
+button.dfg-row:active,
+.dfg-row[role="button"]:active,
+.dfg-row[role="option"]:active {
+    box-shadow: inset 0 1px 3px var(--dfg-state-pressed);
+}
+
+/* Selected: a quiet tone and a small glowing accent bar. */
+.dfg-row[aria-selected="true"],
+.dfg-row[data-selected] {
+    background: var(--dfg-state-selected);
+}
+
+.dfg-row[aria-selected="true"]::after,
+.dfg-row[data-selected]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, var(--dfg-accent-solid-top), var(--dfg-accent-solid));
+    box-shadow: 0 0 6px var(--dfg-accent-glow);
+}
+
+.dfg-row:focus-visible {
+    outline-offset: -2px;
+}
+
+.dfg-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dfg-row-title {
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+}
+
+.dfg-row-description {
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-body-sm);
+}
+
+.dfg-row-lead {
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-3);
+    min-width: 0;
+}
+
+/* Buttons */
+
+.dfg-button {
+    --dfg-glow: 0.5;
+
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--dfg-space-2);
+    height: var(--dfg-size-control-md);
+    padding: 0 var(--dfg-space-4);
+    border: none;
+    border-radius: var(--dfg-radius-control);
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+    font-weight: 650;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition:
+        translate var(--dfg-duration-fast) var(--dfg-easing-standard),
+        box-shadow var(--dfg-duration-base) var(--dfg-easing-standard),
+        filter var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+/* Lit material, shared by every accent control. Components override the `--_lit-*` colours for other hues. */
+
+.dfg-lit,
+.dfg-button-primary,
+.dfg-button-danger,
+.dfg-switch[data-state="checked"],
+.dfg-switch[aria-checked="true"],
+.dfg-checkbox:checked,
+.dfg-slider-range,
+.dfg-menu-item[data-highlighted],
+.dfg-menu-item:hover {
+    --_lit-top: var(--dfg-accent-solid-top);
+    --_lit: var(--dfg-accent-solid);
+    --_lit-bottom: var(--dfg-accent-solid-bottom);
+    --_lit-glow: var(--dfg-accent-glow);
+}
+
+.dfg-lit,
+.dfg-button-primary,
+.dfg-button-danger {
+    color: var(--dfg-accent-on-solid);
+    text-shadow: 0 1px 1px #00000040;
+    background:
+        linear-gradient(180deg, #ffffff17, #ffffff03 50%, transparent 50%),
+        linear-gradient(
+            180deg,
+            color-mix(in oklab, var(--_lit-top) 75%, var(--_lit)),
+            var(--_lit) 55%,
+            color-mix(in oklab, var(--_lit) 50%, var(--_lit-bottom))
+        );
+    box-shadow:
+        var(--dfg-shadow-lit),
+        0 calc(6px * var(--dfg-glow)) calc(18px * var(--dfg-glow)) calc(-4px * var(--dfg-glow)) var(--_lit-glow);
+}
+
+.dfg-button:hover {
+    filter: brightness(1.08);
+    text-decoration: none;
+}
+
+.dfg-button:active {
+    translate: 0 1px;
+    filter: brightness(0.95);
+}
+
+.dfg-button:not(.dfg-button-primary, .dfg-button-danger, .dfg-button-ghost):active {
+    box-shadow: inset 0 2px 4px var(--dfg-state-pressed);
+}
+
+.dfg-button-primary:hover,
+.dfg-button-danger:hover {
+    --dfg-glow: 0.75;
+}
+
+.dfg-button-primary:active,
+.dfg-button-danger:active {
+    --dfg-glow: 0.2;
+}
+
+/* Destructive buttons are lit in the warmer error red, so they never pass for the primary action. */
+.dfg-button-danger {
+    --_lit-top: var(--dfg-color-red-400);
+    --_lit: var(--dfg-color-red-600);
+    --_lit-bottom: var(--dfg-color-red-700);
+    --_lit-glow: color-mix(in oklab, var(--dfg-color-red-600) 70%, transparent);
+}
+
+.dfg-button-ghost {
+    background: none;
+    box-shadow: none;
+    color: var(--dfg-text-secondary);
+}
+
+.dfg-button-ghost:hover {
+    background: var(--dfg-state-hover);
+    color: var(--dfg-text-primary);
+    filter: none;
+}
+
+.dfg-button:focus-visible {
+    outline: var(--dfg-size-focus-ring-width) solid var(--dfg-accent-ring);
+    outline-offset: var(--dfg-size-focus-ring-offset);
+}
+
+.dfg-button-sm {
+    height: var(--dfg-size-control-sm);
+    padding: 0 var(--dfg-space-3);
+    font: var(--dfg-font-label-sm);
+}
+
+.dfg-button-lg {
+    height: var(--dfg-size-control-lg);
+    padding: 0 var(--dfg-space-5);
+    font: var(--dfg-font-label-lg);
+    font-weight: 650;
+}
+
+.dfg-button-icon {
+    aspect-ratio: 1;
+    padding: 0;
+}
+
+.dfg-button:disabled,
+.dfg-button[aria-disabled="true"] {
+    opacity: var(--dfg-opacity-disabled);
+    filter: saturate(0.4);
+    box-shadow: none;
+    text-shadow: none;
+    pointer-events: none;
+}
+
+/* Fields */
+
+.dfg-input {
+    width: 100%;
+    height: var(--dfg-size-control-md);
+    padding: 0 var(--dfg-space-3);
+    border: none;
+    border-radius: var(--dfg-radius-control);
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+    font-weight: var(--dfg-font-weight-medium);
+    transition: box-shadow var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+.dfg-input::placeholder {
+    color: var(--dfg-text-muted);
+}
+
+/* A focused field lights its own edge with the accent and a soft glow. */
+.dfg-input:focus,
+.dfg-select-trigger:focus-visible,
+.dfg-select-trigger[data-state="open"],
+.dfg-stepper:focus-within {
+    outline: none;
+    box-shadow:
+        var(--dfg-shadow-sink),
+        0 0 0 var(--dfg-size-focus-ring-width) var(--dfg-accent-ring),
+        0 0 12px -2px var(--dfg-accent-glow);
+}
+
+/* Errors get a warm tint, a solid edge and no glow, so they never read as focus. Pair with `.dfg-field-error`. */
+.dfg-input[aria-invalid="true"] {
+    background: var(--dfg-status-error-subtle);
+    box-shadow:
+        var(--dfg-shadow-sink),
+        0 0 0 var(--dfg-size-focus-ring-width) var(--dfg-status-error-border);
+}
+
+.dfg-input:disabled {
+    opacity: var(--dfg-opacity-disabled);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+textarea.dfg-input {
+    height: auto;
+    min-height: 80px;
+    padding: var(--dfg-space-2) var(--dfg-space-3);
+    resize: vertical;
+}
+
+.dfg-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dfg-space-1-5);
+}
+
+.dfg-field-label {
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-label-sm);
+}
+
+.dfg-field-hint {
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-body-sm);
+}
+
+.dfg-field-error {
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-1-5);
+    color: var(--dfg-status-error-text);
+    font: var(--dfg-font-body-sm);
+    font-weight: var(--dfg-font-weight-medium);
+}
+
+/* Stepper: the value centred in a well between two quiet buttons. */
+
+.dfg-stepper {
+    display: inline-flex;
+    align-items: center;
+    height: var(--dfg-size-control-md);
+    padding: 3px;
+    border-radius: var(--dfg-radius-control);
+}
+
+.dfg-stepper-button {
+    display: grid;
+    place-items: center;
+    width: calc(var(--dfg-size-control-md) - 6px);
+    height: calc(var(--dfg-size-control-md) - 6px);
+    border: none;
+    border-radius: var(--dfg-radius-inner);
+    color: var(--dfg-text-secondary);
+    cursor: pointer;
+    transition:
+        translate var(--dfg-duration-fast) var(--dfg-easing-standard),
+        filter var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+.dfg-stepper-button:hover {
+    color: var(--dfg-text-primary);
+    filter: brightness(1.1);
+}
+
+.dfg-stepper-button:active {
+    translate: 0 1px;
+}
+
+.dfg-stepper-value {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--dfg-space-1);
+    min-width: 72px;
+    padding: 0 var(--dfg-space-2);
+    font: var(--dfg-font-label-base);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.dfg-stepper-value input {
+    width: 4ch;
+    padding: 0;
+    border: none;
+    background: none;
+    outline: none;
+    font: inherit;
+    text-align: right;
+}
+
+.dfg-stepper-unit {
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-body-sm);
+}
+
+/* Checkbox and radio use the native inputs. Empty ones are small wells; checked ones are lit. */
+
+.dfg-checkbox,
+.dfg-radio {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--dfg-size-check);
+    height: var(--dfg-size-check);
+    margin: 0;
+    border-radius: var(--dfg-radius-sm);
+    background: var(--dfg-background-well);
+    box-shadow: var(--dfg-shadow-sink);
+    cursor: pointer;
+}
+
+.dfg-radio {
+    border-radius: var(--dfg-radius-full);
+}
+
+.dfg-checkbox:checked {
+    background:
+        linear-gradient(180deg, var(--_lit-top), var(--_lit));
+    box-shadow:
+        var(--dfg-shadow-lit),
+        0 2px 7px -2px var(--_lit-glow);
+}
+
+.dfg-checkbox:checked::after {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: var(--dfg-accent-on-solid);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* A checked radio keeps its well and springs in a small lit dot. */
+.dfg-radio::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: var(--dfg-radius-full);
+    background: linear-gradient(180deg, var(--dfg-accent-solid-top), var(--dfg-accent-solid));
+    box-shadow:
+        inset 0 1px 0 #ffffff59,
+        0 0 6px -1px var(--dfg-accent-glow);
+    scale: 0;
+    transition: scale var(--dfg-duration-spring) var(--dfg-easing-spring);
+}
+
+.dfg-radio:checked::after {
+    scale: 1;
+}
+
+.dfg-checkbox:disabled,
+.dfg-radio:disabled {
+    opacity: var(--dfg-opacity-disabled);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* Switch: `<button class="dfg-switch" role="switch" aria-checked="true"><span class="dfg-switch-thumb">` */
+
+.dfg-switch {
+    --dfg-glow: 0.35;
+
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    width: var(--dfg-size-switch-width);
+    height: var(--dfg-size-switch-height);
+    padding: 0;
+    border: none;
+    border-radius: var(--dfg-radius-full);
+    background: var(--dfg-background-well);
+    box-shadow: var(--dfg-shadow-sink);
+    cursor: pointer;
+}
+
+.dfg-switch[data-state="checked"],
+.dfg-switch[aria-checked="true"] {
+    background:
+        linear-gradient(180deg, #ffffff17, #ffffff03 50%, transparent 50%),
+        linear-gradient(180deg, color-mix(in oklab, var(--_lit-top) 75%, var(--_lit)), var(--_lit) 55%, color-mix(in oklab, var(--_lit) 50%, var(--_lit-bottom)));
+    box-shadow:
+        var(--dfg-shadow-lit),
+        0 calc(6px * var(--dfg-glow)) calc(18px * var(--dfg-glow)) calc(-4px * var(--dfg-glow)) var(--_lit-glow);
+}
+
+.dfg-switch-thumb {
+    --_inset: calc((var(--dfg-size-switch-height) - var(--dfg-size-switch-thumb)) / 2);
+
+    position: absolute;
+    top: var(--_inset);
+    left: var(--_inset);
+    width: var(--dfg-size-switch-thumb);
+    height: var(--dfg-size-switch-thumb);
+    border-radius: var(--dfg-radius-full);
+    background: linear-gradient(180deg, var(--dfg-control-thumb), var(--dfg-control-thumb-shade));
+    box-shadow: var(--dfg-shadow-thumb);
+    transition:
+        translate var(--dfg-duration-spring) var(--dfg-easing-spring),
+        width var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+/* While pressed, the thumb stretches toward where it's going. */
+.dfg-switch:active .dfg-switch-thumb {
+    width: calc(var(--dfg-size-switch-thumb) + 8px);
+}
+
+.dfg-switch[data-state="checked"] .dfg-switch-thumb,
+.dfg-switch[aria-checked="true"] .dfg-switch-thumb {
+    translate: calc(var(--dfg-size-switch-width) - var(--dfg-size-switch-thumb) - 2 * var(--_inset));
+}
+
+.dfg-switch[data-state="checked"]:active .dfg-switch-thumb,
+.dfg-switch[aria-checked="true"]:active .dfg-switch-thumb {
+    translate: calc(var(--dfg-size-switch-width) - var(--dfg-size-switch-thumb) - 2 * var(--_inset) - 8px);
+}
+
+.dfg-switch:disabled,
+.dfg-switch[data-disabled] {
+    opacity: var(--dfg-opacity-disabled);
+    filter: saturate(0.4);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* Slider: a well for the track, a lit range, and the switch's thumb. The library positions the thumb. */
+
+.dfg-slider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 24px;
+    touch-action: none;
+    user-select: none;
+}
+
+.dfg-slider-track {
+    position: relative;
+    flex-grow: 1;
+    height: var(--dfg-size-slider-track);
+    border-radius: var(--dfg-radius-full);
+}
+
+.dfg-slider-range {
+    position: absolute;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--_lit-top), var(--_lit));
+    box-shadow:
+        inset 0 1px 0 #ffffff40,
+        0 0 8px -2px var(--_lit-glow);
+}
+
+.dfg-slider-thumb {
+    display: block;
+    width: var(--dfg-size-slider-thumb);
+    height: var(--dfg-size-slider-thumb);
+    border-radius: var(--dfg-radius-full);
+    background: linear-gradient(180deg, var(--dfg-control-thumb), var(--dfg-control-thumb-shade));
+    box-shadow: var(--dfg-shadow-thumb);
+    cursor: grab;
+}
+
+.dfg-slider-thumb:focus-visible {
+    box-shadow: var(--dfg-shadow-thumb), var(--dfg-focus-glow);
+}
+
+/* Segmented control: `<div class="dfg-segmented"><button class="dfg-segmented-item" data-state="on">` */
+
+.dfg-segmented {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    height: var(--dfg-size-control-md);
+    padding: 3px;
+    border-radius: var(--dfg-radius-control);
+}
+
+.dfg-segmented-item {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    padding: 0 var(--dfg-space-3);
+    border: none;
+    border-radius: var(--dfg-radius-inner);
+    background: transparent;
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-label-sm);
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+.dfg-segmented-item:hover {
+    color: var(--dfg-text-secondary);
+}
+
+.dfg-segmented-item[data-state="on"],
+.dfg-segmented-item[data-state="checked"],
+.dfg-segmented-item[aria-checked="true"],
+.dfg-segmented-item[aria-pressed="true"],
+.dfg-segmented-item[aria-selected="true"] {
+    color: var(--dfg-text-primary);
+}
+
+/* Without a moving pill, the selected item carries the raised fill itself. */
+.dfg-segmented:not(:has(.dfg-segmented-pill)) .dfg-segmented-item:is([data-state="on"], [data-state="checked"], [aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]),
+.dfg-segmented-pill {
+    background: linear-gradient(180deg, #ffffff12, transparent 70%), var(--dfg-control-raised);
+    box-shadow: var(--dfg-shadow-quiet);
+}
+
+/* A moving pill sits behind the items. A script sets `--dfg-pill-left` and `--dfg-pill-right` in px. */
+.dfg-segmented-pill {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: var(--dfg-pill-left, 3px);
+    right: var(--dfg-pill-right, 3px);
+    border-radius: var(--dfg-radius-inner);
+    transition:
+        left var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-pill-left-delay, 0ms),
+        right var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-pill-right-delay, 0ms);
+}
+
+.dfg-segmented-item:disabled,
+.dfg-segmented-item[data-disabled] {
+    opacity: var(--dfg-opacity-disabled);
+    pointer-events: none;
+}
+
+/*
+ * Page tabs: the joined selection turned sideways. The chosen tab is cut from the same sheet as the panel below.
+ * `<div class="dfg-tabs" role="tablist"><button class="dfg-tab" role="tab" aria-selected="true">` then `.dfg-tabs-panel`.
+ */
+
+.dfg-tabs {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 2px;
+    padding: 0 calc(var(--dfg-radius-card) + var(--dfg-radius-control));
+}
+
+.dfg-tab {
+    --_r: var(--dfg-radius-control);
+
+    position: relative;
+    z-index: 1;
+    height: 38px;
+    padding: 0 var(--dfg-space-3-5);
+    border: none;
+    border-radius: var(--_r) var(--_r) 0 0;
+    background: none;
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-label-base);
+    font-weight: 550;
+    cursor: pointer;
+    transition: color var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+.dfg-tab:hover {
+    color: var(--dfg-text-secondary);
+}
+
+.dfg-tab[aria-selected="true"],
+.dfg-tab[data-state="active"] {
+    color: var(--dfg-text-primary);
+}
+
+/* The selected tab, or the moving indicator, shares the panel's top colour and curves into it at both sides. */
+.dfg-tabs:not(:has(.dfg-tabs-indicator)) .dfg-tab:is([aria-selected="true"], [data-state="active"]),
+.dfg-tabs-indicator {
+    margin-bottom: -3px;
+    padding-bottom: 3px;
+    background: var(--dfg-background-surface-top);
+    box-shadow: inset 0 1px 0 #ffffff0d;
+}
+
+.dfg-tabs:not(:has(.dfg-tabs-indicator)) .dfg-tab:is([aria-selected="true"], [data-state="active"])::before,
+.dfg-tabs:not(:has(.dfg-tabs-indicator)) .dfg-tab:is([aria-selected="true"], [data-state="active"])::after,
+.dfg-tabs-indicator::before,
+.dfg-tabs-indicator::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: var(--dfg-radius-control);
+    height: calc(var(--dfg-radius-control) + 3px);
+    background: var(--dfg-background-surface-top);
+}
+
+.dfg-tabs:not(:has(.dfg-tabs-indicator)) .dfg-tab:is([aria-selected="true"], [data-state="active"])::before,
+.dfg-tabs-indicator::before {
+    left: calc(-1 * var(--dfg-radius-control));
+    mask:
+        linear-gradient(#000 0 0) bottom / 100% 3px no-repeat,
+        radial-gradient(circle at 0 0, transparent var(--dfg-radius-control), #000 calc(var(--dfg-radius-control) + 0.5px)) top / 100% var(--dfg-radius-control) no-repeat;
+}
+
+.dfg-tabs:not(:has(.dfg-tabs-indicator)) .dfg-tab:is([aria-selected="true"], [data-state="active"])::after,
+.dfg-tabs-indicator::after {
+    right: calc(-1 * var(--dfg-radius-control));
+    mask:
+        linear-gradient(#000 0 0) bottom / 100% 3px no-repeat,
+        radial-gradient(circle at 100% 0, transparent var(--dfg-radius-control), #000 calc(var(--dfg-radius-control) + 0.5px)) top / 100% var(--dfg-radius-control) no-repeat;
+}
+
+/* A moving indicator sits behind the tabs. `defign/motion` sets `--dfg-tabs-left` and `--dfg-tabs-right`. */
+.dfg-tabs-indicator {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--dfg-tabs-left, 0px);
+    right: var(--dfg-tabs-right, 100%);
+    border-radius: var(--dfg-radius-control) var(--dfg-radius-control) 0 0;
+    pointer-events: none;
+    transition:
+        left var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-tabs-left-delay, 0ms),
+        right var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-tabs-right-delay, 0ms);
+}
+
+.dfg-tabs-panel {
+    position: relative;
+    padding: var(--dfg-space-5);
+    border-radius: var(--dfg-radius-card);
+    background: linear-gradient(180deg, var(--dfg-background-surface-top), var(--dfg-background-surface) 90px);
+    box-shadow: var(--dfg-shadow-lift);
+}
+
+/* Select trigger */
+
+.dfg-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dfg-space-2);
+    width: 100%;
+    height: var(--dfg-size-control-md);
+    padding: 0 var(--dfg-space-3);
+    border: none;
+    border-radius: var(--dfg-radius-control);
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+    font-weight: var(--dfg-font-weight-medium);
+    cursor: pointer;
+    transition: box-shadow var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+.dfg-select-trigger[data-placeholder] {
+    color: var(--dfg-text-muted);
+}
+
+/* Keybind: keycaps in a well. While recording, the well pulses with the accent. */
+
+.dfg-keybind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dfg-space-1-5);
+    min-width: 150px;
+    height: var(--dfg-size-control-md);
+    padding: 0 6px;
+    border-radius: var(--dfg-radius-control);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-label-base);
+    font-weight: var(--dfg-font-weight-medium);
+}
+
+.dfg-keybind[data-state="recording"] {
+    padding: 0 var(--dfg-space-3);
+    color: var(--dfg-text-primary);
+    animation: dfg-recording 1.6s var(--dfg-easing-standard) infinite;
+}
+
+@keyframes dfg-recording {
+    0%,
+    100% {
+        box-shadow:
+            var(--dfg-shadow-sink),
+            0 0 0 var(--dfg-size-focus-ring-width) color-mix(in oklab, var(--dfg-accent-ring) 35%, transparent);
+    }
+
+    50% {
+        box-shadow:
+            var(--dfg-shadow-sink),
+            0 0 0 var(--dfg-size-focus-ring-width) var(--dfg-accent-ring),
+            0 0 14px -2px var(--dfg-accent-glow);
+    }
+}
+
+.dfg-kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--dfg-size-keycap);
+    height: var(--dfg-size-keycap);
+    padding: 0 7px;
+    border-radius: var(--dfg-radius-key);
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-keycap);
+    letter-spacing: var(--dfg-tracking-keycap);
+    vertical-align: middle;
+}
+
+/* Floats: menus, tooltips, toasts and dialogs. Contrast and one short shadow, no outline, no blur. */
+
+.dfg-menu,
+.dfg-tooltip,
+.dfg-toast {
+    background: var(--dfg-background-float);
+    box-shadow: var(--dfg-shadow-float);
+    color: var(--dfg-text-primary);
+}
+
+.dfg-menu {
+    z-index: var(--dfg-z-index-popover);
+    min-width: 200px;
+    padding: 6px;
+    border-radius: var(--dfg-radius-lg);
+    transform-origin: var(--transform-origin, top);
+}
+
+.dfg-menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-2-5);
+    min-height: var(--dfg-size-row-nav);
+    padding: 0 var(--dfg-space-2-5);
+    border-radius: var(--dfg-radius-inner);
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-label-base);
+    font-weight: 550;
+    cursor: default;
+    outline: none;
+    user-select: none;
+}
+
+.dfg-menu-item svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    color: var(--dfg-text-muted);
+}
+
+.dfg-menu-shortcut {
+    margin-left: auto;
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-caption);
+}
+
+/* Hover is a solid accent fill with white text, as Discord does it. */
+.dfg-menu-item:hover,
+.dfg-menu-item[data-highlighted] {
+    background: var(--_lit);
+    color: var(--dfg-accent-on-solid);
+}
+
+.dfg-menu-item:hover svg,
+.dfg-menu-item[data-highlighted] svg,
+.dfg-menu-item:hover .dfg-menu-shortcut,
+.dfg-menu-item[data-highlighted] .dfg-menu-shortcut {
+    color: inherit;
+}
+
+.dfg-menu-item-danger {
+    color: var(--dfg-status-error-text);
+}
+
+.dfg-menu-item-danger svg {
+    color: inherit;
+}
+
+.dfg-menu-item-danger:hover,
+.dfg-menu-item-danger[data-highlighted] {
+    background: var(--dfg-status-error-solid);
+    color: var(--dfg-status-error-on-solid);
+}
+
+.dfg-menu-item[data-disabled],
+.dfg-menu-item[aria-disabled="true"] {
+    opacity: var(--dfg-opacity-disabled);
+    pointer-events: none;
+}
+
+.dfg-menu-label {
+    padding: var(--dfg-space-1-5) var(--dfg-space-2-5) var(--dfg-space-1);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-overline);
+    letter-spacing: var(--dfg-tracking-overline);
+    text-transform: uppercase;
+}
+
+.dfg-menu-separator {
+    height: 1px;
+    margin: var(--dfg-space-1) var(--dfg-space-2);
+    background: linear-gradient(90deg, transparent, var(--dfg-border-subtle) 15%, var(--dfg-border-subtle) 85%, transparent);
+}
+
+.dfg-tooltip {
+    z-index: var(--dfg-z-index-tooltip);
+    max-width: 280px;
+    padding: 7px 11px;
+    border-radius: var(--dfg-radius-control);
+    font: var(--dfg-font-label-sm);
+    font-size: 12.5px;
+}
+
+.dfg-toast {
+    z-index: var(--dfg-z-index-toast);
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-2-5);
+    min-height: 42px;
+    padding: 7px 7px 7px 8px;
+    border-radius: var(--dfg-radius-lg);
+    font: var(--dfg-font-label-base);
+}
+
+/* Dialog: a solid panel, an icon tile, a title, the body, and a darker strip holding the buttons. */
+
+.dfg-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--dfg-z-index-overlay);
+    background: var(--dfg-scrim);
+}
+
+.dfg-dialog {
+    z-index: var(--dfg-z-index-modal);
+    display: flex;
+    flex-direction: column;
+    width: min(400px, 100%);
+    overflow: hidden;
+    border-radius: var(--dfg-radius-dialog);
+    background: var(--dfg-background-dialog);
+    box-shadow: var(--dfg-shadow-float), 0 16px 40px #00000066;
+    color: var(--dfg-text-primary);
+}
+
+.dfg-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dfg-space-1-5);
+    padding: var(--dfg-space-5) var(--dfg-space-5) var(--dfg-space-5);
+}
+
+.dfg-dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: var(--dfg-space-2);
+    border-radius: var(--dfg-radius-lg);
+    background: var(--dfg-accent-subtle);
+    color: var(--dfg-accent-text);
+}
+
+.dfg-dialog-icon-danger {
+    background: var(--dfg-status-error-subtle);
+    color: var(--dfg-status-error-text);
+}
+
+.dfg-dialog-title {
+    font: var(--dfg-font-heading-3);
+    letter-spacing: var(--dfg-tracking-heading-3);
+}
+
+.dfg-dialog-description {
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-body-base);
+}
+
+.dfg-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--dfg-space-2);
+    padding: var(--dfg-space-3-5) var(--dfg-space-5);
+    background: var(--dfg-background-dialog-foot);
+}
+
+/* Tiles: an integration's own logo goes in `.dfg-tile`; without one, a vivid letter tile in its hue. */
+
+.dfg-tile {
+    --_tile-top: var(--dfg-accent-solid-top);
+    --_tile: var(--dfg-accent-solid);
+
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--dfg-size-tile-md);
+    height: var(--dfg-size-tile-md);
+    overflow: hidden;
+    border-radius: var(--dfg-radius-control);
+    color: #ffffff;
+    font: var(--dfg-font-heading-4);
+    font-weight: 800;
+    text-shadow: 0 1px 1px #00000040;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--_tile-top) 45%, var(--_tile)), var(--_tile));
+    box-shadow:
+        inset 0 1px 0 #ffffff40,
+        0 2px 8px -3px color-mix(in oklab, var(--_tile) 80%, transparent);
+}
+
+.dfg-tile > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dfg-tile:has(> img) {
+    background: none;
+    box-shadow: 0 2px 8px -3px #00000066;
+}
+
+.dfg-tile-sm {
+    width: var(--dfg-size-tile-sm);
+    height: var(--dfg-size-tile-sm);
+    border-radius: var(--dfg-radius-inner);
+    font: var(--dfg-font-label-sm);
+    font-weight: 800;
+}
+
+.dfg-tile-lg {
+    width: var(--dfg-size-tile-lg);
+    height: var(--dfg-size-tile-lg);
+    border-radius: var(--dfg-radius-2xl);
+    font: var(--dfg-font-display-sm);
+}
+
+.dfg-tile-red { --_tile-top: var(--dfg-color-red-400); --_tile: var(--dfg-color-red-500); }
+.dfg-tile-orange { --_tile-top: var(--dfg-color-orange-400); --_tile: var(--dfg-color-orange-500); }
+.dfg-tile-yellow { --_tile-top: var(--dfg-color-yellow-400); --_tile: var(--dfg-color-yellow-500); }
+.dfg-tile-green { --_tile-top: var(--dfg-color-green-400); --_tile: var(--dfg-color-green-500); }
+.dfg-tile-teal { --_tile-top: var(--dfg-color-teal-400); --_tile: var(--dfg-color-teal-500); }
+.dfg-tile-blue { --_tile-top: var(--dfg-color-blue-400); --_tile: var(--dfg-color-blue-500); }
+.dfg-tile-violet { --_tile-top: var(--dfg-color-violet-400); --_tile: var(--dfg-color-violet-500); }
+.dfg-tile-pink { --_tile-top: var(--dfg-color-pink-400); --_tile: var(--dfg-color-pink-500); }
+
+/* Tags stay neutral. Status badges carry their colour. */
+
+.dfg-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--dfg-space-2);
+    border-radius: var(--dfg-radius-sm);
+    background: var(--dfg-state-selected);
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-label-sm);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.dfg-badge,
+.dfg-alert {
+    --_bg: var(--dfg-state-selected);
+    --_fg: var(--dfg-text-secondary);
+}
+
+.dfg-badge-brand {
+    --_bg: var(--dfg-accent-subtle);
+    --_fg: var(--dfg-accent-text);
+}
+
+.dfg-badge-success,
+.dfg-alert-success {
+    --_bg: var(--dfg-status-success-subtle);
+    --_fg: var(--dfg-status-success-text);
+}
+
+.dfg-badge-warning,
+.dfg-alert-warning {
+    --_bg: var(--dfg-status-warning-subtle);
+    --_fg: var(--dfg-status-warning-text);
+}
+
+.dfg-badge-error,
+.dfg-alert-error {
+    --_bg: var(--dfg-status-error-subtle);
+    --_fg: var(--dfg-status-error-text);
+}
+
+.dfg-badge-info,
+.dfg-alert-info {
+    --_bg: var(--dfg-status-info-subtle);
+    --_fg: var(--dfg-status-info-text);
+}
+
+.dfg-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dfg-space-1-5);
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--dfg-radius-full);
+    background: var(--_bg);
+    color: var(--_fg);
+    font: var(--dfg-font-label-sm);
+    white-space: nowrap;
+}
+
+.dfg-badge-dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: var(--dfg-radius-full);
+    background: currentColor;
+}
+
+/* A count on a sidebar row or icon: a faintly lit mark. */
+.dfg-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: var(--dfg-radius-full);
+    color: var(--dfg-accent-on-solid);
+    font: var(--dfg-font-caption);
+    font-weight: 700;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--dfg-accent-solid-top) 40%, var(--dfg-accent-solid)), var(--dfg-accent-solid));
+    box-shadow:
+        inset 0 1px 0 #ffffff33,
+        0 0 8px -2px color-mix(in oklab, var(--dfg-accent-glow) 55%, transparent);
+}
+
+.dfg-alert {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dfg-space-0-5);
+    padding: var(--dfg-space-3) var(--dfg-space-4);
+    border-radius: var(--dfg-radius-control);
+    background: var(--_bg);
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-body-base);
+}
+
+.dfg-alert-title {
+    color: var(--_fg);
+    font: var(--dfg-font-label-base);
+}
+
+/* Small pieces */
+
+.dfg-icon-button {
+    display: grid;
+    place-items: center;
+    width: var(--dfg-size-control-md);
+    height: var(--dfg-size-control-md);
+    padding: 0;
+    border: none;
+    border-radius: var(--dfg-radius-control);
+    background: none;
+    color: var(--dfg-text-muted);
+    cursor: pointer;
+    transition:
+        background-color var(--dfg-duration-fast) var(--dfg-easing-standard),
+        color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-icon-button:hover,
+.dfg-icon-button[data-state="open"] {
+    background: var(--dfg-state-hover);
+    color: var(--dfg-text-primary);
+}
+
+.dfg-divider {
+    height: 1px;
+    margin: 0;
+    border: 0;
+    background: linear-gradient(90deg, transparent, var(--dfg-border-subtle) 15%, var(--dfg-border-subtle) 85%, transparent);
+}
+
+.dfg-code {
+    padding: 1px 5px;
+    border-radius: var(--dfg-radius-xs);
+    background: var(--dfg-state-selected);
+    font: var(--dfg-font-code-sm);
+}
+
+.dfg-search-hit {
+    border-radius: var(--dfg-radius-xs);
+    background: var(--dfg-search-hit);
+    color: inherit;
+}
+
+/* ===== Flyouts ===== */
+
+/* Popover: a float that holds content rather than actions. Place it 8px from its trigger, with no arrow. */
+.dfg-popover {
+    z-index: var(--dfg-z-index-popover);
+    width: min(320px, 100vw - 32px);
+    padding: var(--dfg-space-4);
+    border-radius: var(--dfg-radius-card);
+    background: var(--dfg-background-float);
+    box-shadow: var(--dfg-shadow-float);
+    color: var(--dfg-text-primary);
+    transform-origin: var(--transform-origin, top left);
+}
+
+/* Menus can hold checkable items and submenus. */
+.dfg-menu-item[role="menuitemcheckbox"][aria-checked="true"]::after,
+.dfg-menu-item[role="menuitemradio"][aria-checked="true"]::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.dfg-menu-item[aria-haspopup="menu"]::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    background: currentColor;
+    opacity: 0.7;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 4 4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* An item whose submenu is open keeps a quiet tone while the pointer is in the submenu. */
+.dfg-menu-item[aria-haspopup="menu"][data-state="open"]:not(:hover) {
+    background: var(--dfg-state-selected);
+    color: var(--dfg-text-primary);
+}
+
+/* Command palette: a large search over the dimmed app. A lit highlight stretches between results. */
+
+.dfg-palette {
+    position: relative;
+    width: min(560px, 100vw - 32px);
+    overflow: hidden;
+    border-radius: var(--dfg-radius-dialog);
+    background: var(--dfg-background-float);
+    box-shadow: var(--dfg-shadow-float), 0 24px 60px -12px #00000080;
+    color: var(--dfg-text-primary);
+}
+
+.dfg-palette-search {
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-2-5);
+    height: 52px;
+    padding: 0 var(--dfg-space-4);
+    color: var(--dfg-text-muted);
+}
+
+.dfg-palette-search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    outline: none;
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-body-lg);
+}
+
+.dfg-palette-search input::placeholder {
+    color: var(--dfg-text-muted);
+}
+
+.dfg-palette-results {
+    position: relative;
+    max-height: 320px;
+    overflow: auto;
+    padding: 6px;
+    box-shadow: inset 0 1px 0 var(--dfg-border-subtle);
+}
+
+.dfg-palette-group {
+    margin: var(--dfg-space-2) var(--dfg-space-2-5) var(--dfg-space-1);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-overline);
+    letter-spacing: var(--dfg-tracking-overline);
+    text-transform: uppercase;
+}
+
+.dfg-palette-result {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-3);
+    min-height: 44px;
+    padding: 0 var(--dfg-space-2-5);
+    border-radius: var(--dfg-radius-inner);
+    color: var(--dfg-text-primary);
+    cursor: pointer;
+    transition: color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-palette-result-title {
+    font: var(--dfg-font-label-base);
+}
+
+.dfg-palette-result-detail {
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-body-sm);
+}
+
+.dfg-palette-result kbd {
+    margin-left: auto;
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-caption);
+}
+
+.dfg-palette-result mark {
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
+    text-underline-offset: 3px;
+}
+
+/* Without a moving highlight, the selected result lights itself. */
+.dfg-palette-results:not(:has(.dfg-palette-highlight)) .dfg-palette-result[aria-selected="true"],
+.dfg-palette-highlight {
+    background:
+        linear-gradient(180deg, #ffffff17, #ffffff03 50%, transparent 50%),
+        linear-gradient(180deg, color-mix(in oklab, var(--dfg-accent-solid-top) 75%, var(--dfg-accent-solid)), var(--dfg-accent-solid));
+    box-shadow:
+        var(--dfg-shadow-lit),
+        0 3px 9px -3px var(--dfg-accent-glow);
+}
+
+.dfg-palette-result[aria-selected="true"],
+.dfg-palette-result[aria-selected="true"] .dfg-palette-result-detail,
+.dfg-palette-result[aria-selected="true"] kbd {
+    color: var(--dfg-accent-on-solid);
+}
+
+/* `defign/motion` sets `--dfg-highlight-top` and `--dfg-highlight-bottom` and staggers them. */
+.dfg-palette-highlight {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: var(--dfg-highlight-top, 0px);
+    bottom: calc(100% - var(--dfg-highlight-bottom, 0px));
+    border-radius: var(--dfg-radius-inner);
+    pointer-events: none;
+    transition:
+        top var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-highlight-top-delay, 0ms),
+        bottom var(--dfg-duration-stretch) var(--dfg-easing-standard) var(--dfg-highlight-bottom-delay, 0ms);
+}
+
+.dfg-palette-foot {
+    display: flex;
+    gap: var(--dfg-space-4);
+    padding: var(--dfg-space-2-5) var(--dfg-space-4);
+    background: var(--dfg-background-dialog-foot);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-caption);
+}
+
+/* Colour picker. Set `--dfg-color` to the picked colour, `--dfg-color-opaque` to it without alpha and `--dfg-hue`. */
+
+.dfg-color-field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dfg-space-2-5);
+    height: var(--dfg-size-control-md);
+    padding: 0 var(--dfg-space-2-5) 0 5px;
+    border: none;
+    border-radius: var(--dfg-radius-control);
+    background: var(--dfg-background-well);
+    box-shadow: var(--dfg-shadow-sink);
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-code-sm);
+    cursor: pointer;
+}
+
+.dfg-color-chip {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--dfg-radius-inner);
+    background: var(--dfg-color, transparent);
+    box-shadow:
+        inset 0 1px 0 #ffffff40,
+        inset 0 0 0 1px #0000001f,
+        0 1px 2px #00000040;
+}
+
+.dfg-color-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dfg-space-2-5);
+    width: 264px;
+    padding: var(--dfg-space-2-5);
+    border-radius: var(--dfg-radius-card);
+    background: var(--dfg-background-float);
+    box-shadow: var(--dfg-shadow-float);
+    color: var(--dfg-text-primary);
+}
+
+/* Saturation runs across, brightness runs down. */
+.dfg-color-area {
+    position: relative;
+    height: 156px;
+    border-radius: var(--dfg-radius-control);
+    background:
+        linear-gradient(to top, #000, transparent),
+        linear-gradient(to right, #fff, hsl(var(--dfg-hue, 0) 100% 50%));
+    box-shadow:
+        inset 0 0 0 1px #00000026,
+        inset 0 2px 4px #00000040;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.dfg-color-handle {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    translate: -50% -50%;
+    border-radius: var(--dfg-radius-full);
+    background: var(--dfg-color, transparent);
+    box-shadow:
+        0 0 0 3px #ffffff,
+        0 1px 3px 3px #0000004d,
+        inset 0 0 0 1px #00000026;
+    pointer-events: none;
+}
+
+.dfg-color-track {
+    position: relative;
+    height: 12px;
+    border-radius: var(--dfg-radius-full);
+    box-shadow:
+        inset 0 0 0 1px #00000026,
+        inset 0 1px 3px #00000040;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.dfg-color-track-hue {
+    background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00);
+}
+
+.dfg-color-track-alpha {
+    background:
+        linear-gradient(to right, transparent, var(--dfg-color-opaque, #000)),
+        repeating-conic-gradient(#8885 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+}
+
+.dfg-color-track .dfg-color-handle {
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(180deg, var(--dfg-control-thumb), var(--dfg-control-thumb-shade));
+    box-shadow: var(--dfg-shadow-thumb);
+}
+
+.dfg-color-preview {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--dfg-radius-control);
+    background:
+        linear-gradient(var(--dfg-color, transparent), var(--dfg-color, transparent)),
+        repeating-conic-gradient(#8885 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+    box-shadow:
+        inset 0 0 0 1px #0000001f,
+        inset 0 1px 0 #ffffff33;
+}
+
+.dfg-swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+}
+
+.dfg-swatch {
+    aspect-ratio: 1;
+    padding: 0;
+    border: none;
+    border-radius: var(--dfg-radius-inner);
+    background: var(--dfg-color, transparent);
+    box-shadow:
+        inset 0 1px 0 #ffffff33,
+        inset 0 0 0 1px #0000001f;
+    cursor: pointer;
+    transition: scale var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-swatch:hover {
+    scale: 1.08;
+}
+
+.dfg-swatch[aria-pressed="true"],
+.dfg-swatch[aria-checked="true"] {
+    box-shadow:
+        inset 0 1px 0 #ffffff33,
+        0 0 0 2px var(--dfg-background-float),
+        0 0 0 3.5px var(--dfg-accent-ring);
+}
+
+/* Date picker */
+
+.dfg-calendar {
+    width: 284px;
+    padding: var(--dfg-space-3);
+    border-radius: var(--dfg-radius-card);
+    background: var(--dfg-background-float);
+    box-shadow: var(--dfg-shadow-float);
+    color: var(--dfg-text-primary);
+}
+
+.dfg-calendar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--dfg-space-2);
+    font: var(--dfg-font-heading-4);
+}
+
+.dfg-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px 0;
+}
+
+.dfg-calendar-weekday {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-caption);
+    font-weight: 650;
+}
+
+.dfg-calendar-day {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 0;
+    border: none;
+    border-radius: var(--dfg-radius-inner);
+    background: none;
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+    font-weight: var(--dfg-font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-calendar-day:hover {
+    background: var(--dfg-state-hover);
+}
+
+.dfg-calendar-day[data-outside] {
+    color: var(--dfg-text-disabled);
+}
+
+/* Today wears the accent ring; a picked day is lit; days inside a range sit on a quiet accent tint. */
+.dfg-calendar-day[aria-current="date"] {
+    box-shadow: inset 0 0 0 var(--dfg-size-focus-ring-width) var(--dfg-accent-ring);
+}
+
+.dfg-calendar-day[data-in-range] {
+    border-radius: 0;
+    background: var(--dfg-accent-subtle);
+}
+
+.dfg-calendar-day[aria-selected="true"] {
+    color: var(--dfg-accent-on-solid);
+    text-shadow: 0 1px 1px #00000040;
+    background:
+        linear-gradient(180deg, #ffffff17, #ffffff03 50%, transparent 50%),
+        linear-gradient(180deg, color-mix(in oklab, var(--dfg-accent-solid-top) 75%, var(--dfg-accent-solid)), var(--dfg-accent-solid));
+    box-shadow:
+        var(--dfg-shadow-lit),
+        0 3px 9px -3px var(--dfg-accent-glow);
+}
+
+.dfg-calendar-day[data-range-start] {
+    border-radius: var(--dfg-radius-inner) 0 0 var(--dfg-radius-inner);
+}
+
+.dfg-calendar-day[data-range-end] {
+    border-radius: 0 var(--dfg-radius-inner) var(--dfg-radius-inner) 0;
+}
+
+/* ===== Notifications ===== */
+
+/* Notification centre: a float with a header, optional page tabs, grouped notifications and a footer strip. */
+.dfg-inbox {
+    width: min(360px, 100vw - 32px);
+    overflow: hidden;
+    border-radius: var(--dfg-radius-card);
+    background: var(--dfg-background-float);
+    box-shadow: var(--dfg-shadow-float);
+    color: var(--dfg-text-primary);
+}
+
+.dfg-inbox-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--dfg-space-3) var(--dfg-space-3) var(--dfg-space-2) var(--dfg-space-4);
+    font: var(--dfg-font-heading-4);
+}
+
+/* Page tabs inside the inbox join the list below rather than a card. */
+.dfg-inbox .dfg-tabs {
+    --dfg-background-surface-top: var(--dfg-background-page);
+
+    padding: 0 var(--dfg-space-4);
+}
+
+.dfg-inbox .dfg-tab {
+    height: 32px;
+    padding: 0 var(--dfg-space-2-5);
+    font-size: 12.5px;
+}
+
+.dfg-inbox-list {
+    max-height: 360px;
+    overflow: auto;
+    padding: 6px;
+    background: var(--dfg-background-page);
+}
+
+.dfg-inbox-group {
+    margin: var(--dfg-space-2) var(--dfg-space-2-5) var(--dfg-space-1);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-overline);
+    letter-spacing: var(--dfg-tracking-overline);
+    text-transform: uppercase;
+}
+
+.dfg-inbox-foot {
+    display: flex;
+    justify-content: center;
+    padding: var(--dfg-space-2);
+    background: var(--dfg-background-dialog-foot);
+}
+
+.dfg-notification {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--dfg-space-3);
+    padding: var(--dfg-space-2-5);
+    border-radius: var(--dfg-radius-control);
+    cursor: pointer;
+    transition: background-color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-notification:hover {
+    background: var(--dfg-state-hover);
+}
+
+.dfg-notification-title {
+    display: block;
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+}
+
+.dfg-notification[data-read] .dfg-notification-title {
+    color: var(--dfg-text-secondary);
+    font-weight: 550;
+}
+
+.dfg-notification-body {
+    margin: 2px 0 0;
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-body-sm);
+}
+
+.dfg-notification-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: var(--dfg-space-2);
+}
+
+.dfg-notification-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--dfg-space-2);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-caption);
+    white-space: nowrap;
+}
+
+/* The unread dot is a faintly lit mark. */
+.dfg-unread {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--dfg-radius-full);
+    background: linear-gradient(180deg, var(--dfg-accent-solid-top), var(--dfg-accent-solid));
+    box-shadow: 0 0 6px var(--dfg-accent-glow);
+}
+
+.dfg-notification[data-read] .dfg-unread {
+    display: none;
+}
+
+/*
+ * Toasts list in a corner with a small gap, newest at the bottom, every one readable. Keep at most four on screen
+ * and send older ones to the notification centre. New ones rise in with the spring; add `data-leaving` to dismiss.
+ */
+.dfg-toast-list {
+    position: fixed;
+    right: var(--dfg-space-4);
+    bottom: var(--dfg-space-4);
+    z-index: var(--dfg-z-index-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dfg-space-2);
+    width: min(360px, 100vw - 32px);
+}
+
+.dfg-toast-list > .dfg-toast {
+    transition:
+        translate var(--dfg-duration-spring) var(--dfg-easing-spring),
+        opacity var(--dfg-duration-base) var(--dfg-easing-standard);
+}
+
+@starting-style {
+    .dfg-toast-list > .dfg-toast {
+        translate: 0 24px;
+        opacity: 0;
+    }
+}
+
+.dfg-toast-list > .dfg-toast[data-leaving] {
+    translate: 16px 0;
+    opacity: 0;
+}
+
+/* A rich toast: a tile or status icon, a title and body, optional actions or progress, and a close button. */
+.dfg-toast-rich {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: var(--dfg-space-3);
+    padding: var(--dfg-space-3) var(--dfg-space-2-5) var(--dfg-space-3) var(--dfg-space-3);
+}
+
+.dfg-toast-title {
+    display: block;
+    font: var(--dfg-font-label-base);
+}
+
+.dfg-toast-body {
+    margin: 2px 0 0;
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-body-sm);
+}
+
+/* A status icon in a tinted tile. Pair with a `dfg-badge-*` status class for its colours. */
+.dfg-status-tile {
+    display: grid;
+    place-items: center;
+    width: var(--dfg-size-tile-md);
+    height: var(--dfg-size-tile-md);
+    border-radius: var(--dfg-radius-control);
+    background: var(--_bg, var(--dfg-state-selected));
+    color: var(--_fg, var(--dfg-text-secondary));
+}
+
+/* ===== Progress and loading ===== */
+
+.dfg-progress {
+    position: relative;
+    height: 8px;
+    overflow: hidden;
+    border-radius: var(--dfg-radius-full);
+    background: var(--dfg-background-well);
+    box-shadow: var(--dfg-shadow-sink);
+}
+
+.dfg-progress-sm {
+    height: 4px;
+}
+
+/* Set `--dfg-value` as a percentage. */
+.dfg-progress-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--dfg-value, 0%);
+    border-radius: inherit;
+    background: linear-gradient(180deg, var(--dfg-accent-solid-top), var(--dfg-accent-solid));
+    box-shadow:
+        inset 0 1px 0 #ffffff40,
+        0 0 8px -2px var(--dfg-accent-glow);
+    transition: width 0.6s var(--dfg-easing-standard);
+}
+
+.dfg-progress-success .dfg-progress-fill {
+    background: linear-gradient(180deg, var(--dfg-color-green-400), var(--dfg-color-green-500));
+    box-shadow:
+        inset 0 1px 0 #ffffff40,
+        0 0 8px -2px var(--dfg-color-green-500);
+}
+
+/* Unknown length: give the bar two fills. A long and a short segment chase each other across. */
+.dfg-progress-indeterminate .dfg-progress-fill {
+    width: auto;
+}
+
+.dfg-progress-indeterminate .dfg-progress-fill:nth-child(1) {
+    animation: dfg-relay-long 2s infinite;
+}
+
+.dfg-progress-indeterminate .dfg-progress-fill:nth-child(2) {
+    animation: dfg-relay-short 2s infinite;
+}
+
+@keyframes dfg-relay-long {
+    0% {
+        left: -35%;
+        right: 100%;
+        animation-timing-function: cubic-bezier(0.65, 0.8, 0.35, 1);
+    }
+
+    60%,
+    100% {
+        left: 100%;
+        right: -90%;
+    }
+}
+
+@keyframes dfg-relay-short {
+    0%,
+    50% {
+        left: -200%;
+        right: 100%;
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    100% {
+        left: 107%;
+        right: -8%;
+    }
+}
+
+/*
+ * Ring: `<svg class="dfg-progress-ring" viewBox="0 0 56 56"><circle class="dfg-progress-ring-groove" cx="28" cy="28" r="23"/>
+ * <circle class="dfg-progress-ring-arc" cx="28" cy="28" r="23" pathLength="100"/></svg>`, with `--dfg-value` from 0 to 100.
+ */
+.dfg-progress-ring {
+    width: var(--dfg-ring-size, 56px);
+    height: var(--dfg-ring-size, 56px);
+    rotate: -90deg;
+}
+
+.dfg-progress-ring circle {
+    fill: none;
+    stroke-width: 6;
+}
+
+.dfg-progress-ring-groove {
+    stroke: var(--dfg-background-well);
+}
+
+.dfg-progress-ring-arc {
+    stroke: var(--dfg-accent-solid-top);
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - var(--dfg-value, 0));
+    filter: drop-shadow(0 0 3px var(--dfg-accent-glow));
+    transition: stroke-dashoffset 0.6s var(--dfg-easing-standard);
+}
+
+/*
+ * Spinner: `<svg class="dfg-spinner" viewBox="0 0 24 24"><circle class="dfg-spinner-track" cx="12" cy="12" r="9"/>
+ * <circle class="dfg-spinner-arc" cx="12" cy="12" r="9"/></svg>`. The turn is steady while the arc stretches on its own
+ * rhythm, so it never grows and shrinks at the same spot twice in a row. The dash pattern is exactly one lap long,
+ * so the arc can never slide off the end of the path.
+ */
+.dfg-spinner {
+    width: var(--dfg-spinner-size, 20px);
+    height: var(--dfg-spinner-size, 20px);
+    flex-shrink: 0;
+    color: var(--dfg-text-muted);
+    animation: dfg-spin 1.7s linear infinite;
+}
+
+.dfg-spinner-accent {
+    color: var(--dfg-accent-solid-top);
+    filter: drop-shadow(0 0 3px var(--dfg-accent-glow));
+}
+
+.dfg-button-primary .dfg-spinner,
+.dfg-button-danger .dfg-spinner {
+    color: currentColor;
+}
+
+.dfg-spinner circle {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.dfg-spinner-track {
+    stroke: color-mix(in oklab, currentColor 18%, transparent);
+}
+
+.dfg-spinner-arc {
+    stroke: currentColor;
+    stroke-dasharray: 6 50.55;
+    animation: dfg-spinner-arc 1.35s infinite;
+}
+
+@keyframes dfg-spin {
+    to {
+        rotate: 360deg;
+    }
+}
+
+@keyframes dfg-spinner-arc {
+    0% {
+        stroke-dasharray: 6 50.55;
+        stroke-dashoffset: 0;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    50% {
+        stroke-dasharray: 34 22.55;
+        stroke-dashoffset: -6;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    100% {
+        stroke-dasharray: 6 50.55;
+        stroke-dashoffset: -56.55;
+    }
+}
+
+.dfg-button[aria-busy="true"] {
+    pointer-events: none;
+}
+
+/* Skeleton: flat tone blocks shaped like the real content, with a soft light sweeping across. */
+.dfg-skeleton {
+    display: block;
+    border-radius: var(--dfg-radius-inner);
+    background:
+        linear-gradient(90deg, transparent 30%, color-mix(in oklab, var(--dfg-text-primary) 6%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
+        var(--dfg-state-selected);
+    animation: dfg-sweep 1.8s var(--dfg-easing-standard) infinite;
+}
+
+.dfg-skeleton-text {
+    height: 11px;
+}
+
+@keyframes dfg-sweep {
+    from {
+        background-position: 150% 0;
+    }
+
+    to {
+        background-position: -50% 0;
+    }
+}
+
+/* ===== Content ===== */
+
+/* Empty state: a sunken icon well, a plain title, one helpful line and the next step. */
+.dfg-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--dfg-space-1-5);
+    padding: var(--dfg-space-8) var(--dfg-space-6) var(--dfg-space-6);
+    text-align: center;
+}
+
+.dfg-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--dfg-space-2-5);
+    border-radius: var(--dfg-radius-2xl);
+    background: var(--dfg-background-well);
+    box-shadow: var(--dfg-shadow-sink);
+    color: var(--dfg-text-muted);
+}
+
+.dfg-empty-title {
+    font: var(--dfg-font-heading-4);
+}
+
+.dfg-empty-text {
+    max-width: 32ch;
+    margin: 0 0 var(--dfg-space-3);
+    color: var(--dfg-text-secondary);
+    font: var(--dfg-font-body-base);
+}
+
+.dfg-empty-actions {
+    display: flex;
+    justify-content: center;
+    gap: var(--dfg-space-2);
+}
+
+/* Avatars: a photo when there is one, otherwise a vivid circle with initials. */
+.dfg-avatar {
+    --_size: var(--dfg-avatar-size, 40px);
+    --_tile-top: var(--dfg-accent-solid-top);
+    --_tile: var(--dfg-accent-solid);
+
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--_size);
+    height: var(--_size);
+    border-radius: var(--dfg-radius-full);
+    color: #ffffff;
+    font: 700 calc(var(--_size) * 0.38) / 1 var(--dfg-font-family-sans);
+    text-shadow: 0 1px 1px #00000040;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--_tile-top) 45%, var(--_tile)), var(--_tile));
+    box-shadow:
+        inset 0 1px 0 #ffffff40,
+        0 2px 8px -3px color-mix(in oklab, var(--_tile) 80%, transparent);
+}
+
+.dfg-avatar > img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.dfg-avatar-red { --_tile-top: var(--dfg-color-red-400); --_tile: var(--dfg-color-red-500); }
+.dfg-avatar-orange { --_tile-top: var(--dfg-color-orange-400); --_tile: var(--dfg-color-orange-500); }
+.dfg-avatar-yellow { --_tile-top: var(--dfg-color-yellow-400); --_tile: var(--dfg-color-yellow-500); }
+.dfg-avatar-green { --_tile-top: var(--dfg-color-green-400); --_tile: var(--dfg-color-green-500); }
+.dfg-avatar-teal { --_tile-top: var(--dfg-color-teal-400); --_tile: var(--dfg-color-teal-500); }
+.dfg-avatar-blue { --_tile-top: var(--dfg-color-blue-400); --_tile: var(--dfg-color-blue-500); }
+.dfg-avatar-violet { --_tile-top: var(--dfg-color-violet-400); --_tile: var(--dfg-color-violet-500); }
+.dfg-avatar-pink { --_tile-top: var(--dfg-color-pink-400); --_tile: var(--dfg-color-pink-500); }
+
+/* Presence is cut out of the avatar by a ring in the surface colour. Set `--dfg-avatar-ring` on other surfaces. */
+.dfg-presence {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: max(10px, calc(var(--_size) * 0.32));
+    height: max(10px, calc(var(--_size) * 0.32));
+    border-radius: var(--dfg-radius-full);
+    box-shadow: 0 0 0 3px var(--dfg-avatar-ring, var(--dfg-background-surface));
+}
+
+.dfg-presence-online { background: var(--dfg-color-green-400); }
+.dfg-presence-idle { background: var(--dfg-color-yellow-300); }
+.dfg-presence-busy { background: var(--dfg-color-red-400); }
+
+.dfg-presence-offline {
+    background: var(--dfg-avatar-ring, var(--dfg-background-surface));
+    box-shadow:
+        0 0 0 3px var(--dfg-avatar-ring, var(--dfg-background-surface)),
+        inset 0 0 0 2.5px var(--dfg-text-muted);
+}
+
+.dfg-avatar-group {
+    display: flex;
+}
+
+.dfg-avatar-group .dfg-avatar {
+    box-shadow: 0 0 0 3px var(--dfg-avatar-ring, var(--dfg-background-surface));
+}
+
+.dfg-avatar-group .dfg-avatar + .dfg-avatar {
+    margin-left: calc(var(--_size) * -0.26);
+}
+
+.dfg-avatar-more {
+    background: var(--dfg-control-quiet);
+    color: var(--dfg-text-secondary);
+    font-size: calc(var(--_size) * 0.34);
+    text-shadow: none;
+}
+
+/* Breadcrumbs: quiet links with small chevrons between them; the current page is bold. */
+.dfg-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dfg-space-1);
+    font: var(--dfg-font-label-base);
+    font-weight: var(--dfg-font-weight-medium);
+}
+
+.dfg-breadcrumbs a {
+    padding: var(--dfg-space-1) var(--dfg-space-1-5);
+    border-radius: var(--dfg-radius-inner);
+    color: var(--dfg-text-muted);
+    text-decoration: none;
+    transition:
+        background-color var(--dfg-duration-fast) var(--dfg-easing-standard),
+        color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-breadcrumbs a:hover {
+    background: var(--dfg-state-hover);
+    color: var(--dfg-text-primary);
+    text-decoration: none;
+}
+
+.dfg-breadcrumbs-separator {
+    width: 14px;
+    height: 14px;
+    color: var(--dfg-text-muted);
+    opacity: 0.7;
+}
+
+.dfg-breadcrumbs [aria-current="page"] {
+    padding: var(--dfg-space-1) var(--dfg-space-1-5);
+    color: var(--dfg-text-primary);
+    font-weight: 650;
+}
+
+/* Accordion: rows whose panel grows to its natural height; the content fades in just after. */
+.dfg-accordion-item {
+    position: relative;
+}
+
+.dfg-accordion-item + .dfg-accordion-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--dfg-space-4);
+    right: var(--dfg-space-4);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--dfg-border-subtle) 15%, var(--dfg-border-subtle) 85%, transparent);
+}
+
+.dfg-accordion-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--dfg-space-3);
+    width: 100%;
+    min-height: var(--dfg-size-row-default);
+    padding: var(--dfg-space-2) var(--dfg-space-4);
+    border: none;
+    border-radius: var(--dfg-radius-control);
+    background: none;
+    color: var(--dfg-text-primary);
+    font: var(--dfg-font-label-base);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-accordion-trigger:hover {
+    background: var(--dfg-state-hover);
+}
+
+.dfg-accordion-trigger::after {
+    content: "";
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    background: var(--dfg-text-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate var(--dfg-duration-stretch) var(--dfg-easing-standard);
+}
+
+.dfg-accordion-item[data-state="open"] .dfg-accordion-trigger::after,
+.dfg-accordion-trigger[aria-expanded="true"]::after {
+    rotate: 180deg;
+}
+
+.dfg-accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dfg-duration-stretch) var(--dfg-easing-standard);
+}
+
+.dfg-accordion-item[data-state="open"] .dfg-accordion-panel {
+    grid-template-rows: 1fr;
+}
+
+.dfg-accordion-panel > * {
+    overflow: hidden;
+}
+
+.dfg-accordion-content {
+    padding: 0 var(--dfg-space-4) var(--dfg-space-4);
+    opacity: 0;
+    translate: 0 -4px;
+    transition:
+        opacity var(--dfg-duration-base) var(--dfg-easing-standard),
+        translate var(--dfg-duration-stretch) var(--dfg-easing-standard);
+}
+
+.dfg-accordion-item[data-state="open"] .dfg-accordion-content {
+    opacity: 1;
+    translate: 0;
+    transition-delay: 80ms;
+}
+
+/* Table: small uppercase headers on a faint band, fading dividers, and the same selection bar as rows. */
+.dfg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font: var(--dfg-font-body-base);
+}
+
+.dfg-table th {
+    padding: var(--dfg-space-2-5) var(--dfg-space-3);
+    background: var(--dfg-state-hover);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-overline);
+    letter-spacing: var(--dfg-tracking-overline);
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dfg-table th:first-child,
+.dfg-table td:first-child {
+    padding-left: var(--dfg-space-4);
+}
+
+.dfg-table th:last-child,
+.dfg-table td:last-child {
+    padding-right: var(--dfg-space-4);
+}
+
+.dfg-table th[aria-sort] {
+    color: var(--dfg-text-primary);
+}
+
+.dfg-table td {
+    position: relative;
+    padding: var(--dfg-space-2-5) var(--dfg-space-3);
+    color: var(--dfg-text-secondary);
+}
+
+.dfg-table tbody tr + tr td {
+    background: linear-gradient(90deg, transparent, var(--dfg-border-subtle) 10%, var(--dfg-border-subtle) 90%, transparent) top / 100% 1px no-repeat;
+}
+
+.dfg-table tbody tr {
+    transition: background-color var(--dfg-duration-fast) var(--dfg-easing-standard);
+}
+
+.dfg-table tbody tr:hover {
+    background: var(--dfg-state-hover);
+}
+
+.dfg-table tbody tr[aria-selected="true"] {
+    background: var(--dfg-state-selected);
+}
+
+.dfg-table tbody tr[aria-selected="true"] td:first-child::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, var(--dfg-accent-solid-top), var(--dfg-accent-solid));
+    box-shadow: 0 0 6px var(--dfg-accent-glow);
+}
+
+.dfg-table .dfg-numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.dfg-table-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dfg-space-3);
+    padding: var(--dfg-space-2-5) var(--dfg-space-3) var(--dfg-space-2-5) var(--dfg-space-4);
+    background: var(--dfg-background-dialog-foot);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-body-sm);
+}
+
+/* Pagination: quiet previous and next buttons around a segmented control of page numbers. */
+.dfg-pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dfg-pagination .dfg-segmented {
+    height: var(--dfg-size-control-sm);
+}
+
+.dfg-pagination .dfg-segmented-item {
+    min-width: 30px;
+    padding: 0 var(--dfg-space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.dfg-pagination-gap {
+    padding: 0 var(--dfg-space-1);
+    color: var(--dfg-text-muted);
+    font: var(--dfg-font-label-sm);
+}

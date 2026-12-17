@@ -1,0 +1,30 @@
+{
+	"name": "tallymc-dashboard",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"sync:defign": "node scripts/sync-defign.mjs"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-static": "4.0.1",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "6.0.3",
+		"vite": "^8.3.8"
+	},
+	"dependencies": {
+		"defign": "file:vendor/defign"
+	},
+	"packageManager": "pnpm@11.24.0"
+}

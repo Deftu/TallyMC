@@ -1,0 +1,108 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    font: var(--dfg-font-body-base);
+    letter-spacing: var(--dfg-tracking-body-base);
+    color: var(--dfg-text-primary);
+    background: var(--dfg-background-frame);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+
+    /* The soft glow that rides along with the focus ring. Components with their own box-shadow append it. */
+    --dfg-focus-glow: 0 0 14px 1px color-mix(in oklab, var(--dfg-accent-glow) 65%, transparent);
+    /* The lit glow under accent controls. Raise `--dfg-glow` on hover, lower it on press. */
+    --dfg-glow: 0.5;
+}
+
+/* A themed subtree has to restart the text colour, or it inherits the page theme's already-resolved one. */
+[data-theme] {
+    color: var(--dfg-text-primary);
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+figure,
+blockquote,
+dl,
+dd {
+    margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+}
+
+img,
+svg,
+video,
+canvas {
+    display: block;
+    max-width: 100%;
+}
+
+code,
+pre,
+samp {
+    font: var(--dfg-font-code-base);
+}
+
+kbd {
+    font: var(--dfg-font-keycap);
+    letter-spacing: var(--dfg-tracking-keycap);
+}
+
+a {
+    color: var(--dfg-text-link);
+    text-decoration: none;
+    text-underline-offset: 2px;
+}
+
+a:hover {
+    color: var(--dfg-text-link-hover);
+    text-decoration: underline;
+}
+
+::selection {
+    background: var(--dfg-selection);
+}
+
+:focus-visible {
+    outline: var(--dfg-size-focus-ring-width) solid var(--dfg-accent-ring);
+    outline-offset: var(--dfg-size-focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

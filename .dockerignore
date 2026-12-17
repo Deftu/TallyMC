@@ -1,0 +1,7 @@
+target
+.agents
+.env
+.git
+dashboard/node_modules
+dashboard/.svelte-kit
+dashboard/build

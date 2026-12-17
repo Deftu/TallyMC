@@ -1,0 +1,33 @@
+# TallyMC and its database. Copy .env.example to .env and fill it in first.
+# The dashboard is only published on localhost; put a reverse proxy in front to reach it from elsewhere.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tallymc
+      POSTGRES_DB: tallymc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tallymc", "-d", "tallymc"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  tallymc:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://tallymc:${POSTGRES_PASSWORD}@db:5432/tallymc
+    ports:
+      - "127.0.0.1:${TALLYMC_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:

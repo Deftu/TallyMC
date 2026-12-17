@@ -1,0 +1,25 @@
+{
+    "name": "defign",
+    "version": "4.0.0",
+    "description": "Deftu's design system. Vendored copy; refresh with `pnpm run sync:defign`.",
+    "author": "Deftu",
+    "license": "LGPL-3.0-or-later",
+    "type": "module",
+    "private": true,
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": "./dist/css/defign.css",
+        "./css": "./dist/css/defign.css",
+        "./tokens.css": "./dist/css/tokens.css",
+        "./base.css": "./dist/css/base.css",
+        "./typography.css": "./dist/css/typography.css",
+        "./components.css": "./dist/css/components.css",
+        "./fonts.css": "./dist/css/fonts.css"
+    },
+    "dependencies": {
+        "@fontsource-variable/figtree": "^5.3.0",
+        "@fontsource-variable/martian-mono": "^5.3.0"
+    }
+}
