@@ -104,8 +104,16 @@ pub async fn collect(
         warn!("skipping the Modrinth balance: {e:#}");
     }
 
-    let user: User = api.get("/v2/user").await.context("looking up the token's user")?;
-    let mut projects: Vec<Project> = api.get(&format!("/v3/user/{}/projects", user.id)).await?;
+    let user = match &mr.user {
+        Some(user) => user.clone(),
+        None => {
+            let user: User = api.get("/v2/user").await.context(
+                "looking up whose token this is. Give the token the Read user data scope, or set MODRINTH_USER",
+            )?;
+            user.id
+        }
+    };
+    let mut projects: Vec<Project> = api.get(&format!("/v3/user/{user}/projects")).await?;
     for org in &mr.organizations {
         match api.get::<Vec<Project>>(&format!("/v3/organization/{org}/projects")).await {
             Ok(list) => projects.extend(list),

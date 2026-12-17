@@ -122,12 +122,14 @@ pub async fn collect_points(
 ) -> Result<()> {
     let res = http
         .get("https://authors.curseforge.com/_api/reward-store/user-points")
-        .header("Cookie", format!("cf_auth={cookie}"))
+        .header("Cookie", cookie_header(cookie))
         .send()
         .await?;
     let status = res.status();
     if !status.is_success() {
-        bail!("the points request returned {status}. The cf_auth cookie has probably expired");
+        bail!(
+            "the points request returned {status}. The cookie has probably expired. Copy a fresh one from authors.curseforge.com"
+        );
     }
     let body: Value = res.json().await.context("reading the points response")?;
     let Some(points) = number(&body["userPoints"]) else {
@@ -270,6 +272,16 @@ fn split_evenly(values: &[String], amount: f64) -> Vec<(&str, f64)> {
     values.iter().map(|v| (v.as_str(), amount / values.len() as f64)).collect()
 }
 
+/// CURSEFORGE_COOKIE can be a whole Cookie header copied from the browser, such as
+/// `SiteUserToken=…`, or a bare value of the older `cf_auth` cookie.
+fn cookie_header(cookie: &str) -> String {
+    let named = cookie.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty()
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    });
+    if named { cookie.to_owned() } else { format!("cf_auth={cookie}") }
+}
+
 fn is_loader(v: &str) -> bool {
     LOADERS.split(',').any(|l| l.eq_ignore_ascii_case(v))
 }
@@ -293,6 +305,13 @@ mod tests {
         assert!(!is_game_version("1.21-Snapshot"));
         assert!(is_loader("NeoForge"));
         assert!(!is_loader("Client"));
+    }
+
+    #[test]
+    fn accepts_whole_cookie_headers() {
+        assert_eq!(cookie_header("abc.def"), "cf_auth=abc.def");
+        assert_eq!(cookie_header("s%3Aabc.def.ghi"), "cf_auth=s%3Aabc.def.ghi");
+        assert_eq!(cookie_header("session=s%3Aabc; theme=dark"), "session=s%3Aabc; theme=dark");
     }
 
     #[test]

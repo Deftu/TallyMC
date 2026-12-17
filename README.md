@@ -27,12 +27,12 @@ The dashboard is at <http://localhost:8080>. It's only published on localhost; p
 | Variable | What it's for |
 | --- | --- |
 | `TALLYMC_PASSWORD` | The dashboard password. |
-| `MODRINTH_TOKEN` | A [personal access token](https://modrinth.com/settings/pats) with Read projects, Read versions, Read analytics and Read payouts. Without Read payouts you still get downloads and views, but no earnings. |
-| `CURSEFORGE_API_KEY` | A key from the [CurseForge console](https://console.curseforge.com), for project and file downloads. |
+| `MODRINTH_TOKEN` | A [personal access token](https://modrinth.com/settings/pats) with Read user data, Read projects, Read versions, Read analytics and Read payouts. If you'd rather leave out Read user data, set `MODRINTH_USER` to your username. Without Read payouts you still get downloads and views, but no earnings. |
+| `CURSEFORGE_API_KEY` | An API key from the [CurseForge for Studios console](https://console.curseforge.com), for project and file downloads. The upload token in your CurseForge account settings is a different kind of token and won't work. |
 | `CURSEFORGE_AUTHOR_ID` or `CURSEFORGE_PROJECT_IDS` | Which CurseForge projects to track. |
-| `CURSEFORGE_COOKIE` | The `cf_auth` cookie from authors.curseforge.com, for your reward points. It expires now and then, and the dashboard tells you when it has. |
+| `CURSEFORGE_COOKIE` | Your authors.curseforge.com cookies, for your reward points. Sign in there, open DevTools, pick any request to `authors.curseforge.com/_api/` in the Network tab, and copy its whole `Cookie` request header. The sign-in cookie is called `SiteUserToken`, so `SiteUserToken=<value>` should be enough. A bare value is sent as the older `cf_auth` cookie. The cookies expire now and then, and the dashboard tells you when they have. |
 | `KOFI_VERIFICATION_TOKEN` | The token on Ko-fi's [webhooks page](https://ko-fi.com/manage/webhooks). Set the webhook URL there to `https://<your TallyMC address>/api/hooks/kofi`. |
-| `GITHUB_SPONSORS_TOKEN` | A classic GitHub personal access token with the `read:user` scope. |
+| `GITHUB_SPONSORS_TOKEN` | A classic GitHub personal access token with the `read:user` and `read:org` scopes. GitHub needs `read:org` to show which organizations sponsor you. |
 
 Every source is optional. `.env.example` lists the rest, such as how often to check and how much a CurseForge point is worth.
 

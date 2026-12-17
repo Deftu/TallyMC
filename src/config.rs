@@ -29,6 +29,9 @@ pub enum AuthConfig {
 #[derive(Clone, Debug)]
 pub struct ModrinthConfig {
     pub token: String,
+    /// Username or ID whose projects to track. Without it, the token's own user is looked up,
+    /// which needs the Read user data scope.
+    pub user: Option<String>,
     /// Organizations whose projects are tracked too. Off by default, since shared
     /// organizations often hold projects that aren't the user's own.
     pub organizations: Vec<String>,
@@ -91,6 +94,7 @@ impl Config {
             .map(|token| -> Result<ModrinthConfig> {
                 Ok(ModrinthConfig {
                     token,
+                    user: var("MODRINTH_USER"),
                     organizations: list("MODRINTH_ORGANIZATIONS"),
                     extra_projects: list("MODRINTH_EXTRA_PROJECTS"),
                     // The analytics API returns at most 1024 slices per request.
